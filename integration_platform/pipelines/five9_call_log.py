@@ -1,0 +1,39 @@
+from integration_platform.pipelines.base import Pipeline
+from integration_platform.connectors.sftp import SFTP
+from integration_platform.transform.five9_call_log import Transform
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+
+
+class Five9CallLog(Pipeline):
+    def __init__(self, function: str, env: str='prod'):
+        # function = 'consignment_reclassifications'
+        super().__init__(pipeline_name='Five9CallLog', function=function, env=env)
+        self.transformer = Transform(self)
+        self.sftp = SFTP(self)
+
+    def extract(self):
+        now = (datetime.now(ZoneInfo('America/New_York')) - timedelta(hours=4)).strftime('%Y_%m-%d_%H_01')
+        now = datetime.now(ZoneInfo('America/New_York')).strftime('%Y-%m-%d')
+        path = f'/apps/five9/reports/InboundCallLog{now}.csv'
+
+        five9_extract = self.sftp.get_file_as_dataframe(type='csv', path=path)
+        db_extract = self.centralstore.query_db(f"""select * from Five9CallSegments f where f.Timestamp >= getdate()-1""")
+        data_extract = {
+            'five9_extract': five9_extract,
+            'db_extract': db_extract
+        }
+        return data_extract
+
+    def transform(self, data_extract):
+        data_transformed = self.transformer.transform(data_extract)
+        return data_transformed
+    
+    def load(self, data_transformed):
+        self.centralstore.merge_table_paginated('Five9CallLog', data_transformed)
+        data_loaded = data_transformed
+        return data_loaded
+    
+    def log_results(self, data_loaded):
+        pass

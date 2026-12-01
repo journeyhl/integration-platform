@@ -55,6 +55,7 @@ from .aftership_to_dbc import AfterShipToDbc
 from .link_aftership_to_acu import AftershipLinkToAcu
 
 from .five9_call_segments import Five9CallSegments
+from .five9_call_log import Five9CallLog
 from .darwill_addresses import DarwillAddresses
 
 from .metrics_call_center_mfr import CallCenterMetrics
