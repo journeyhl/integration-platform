@@ -5964,7 +5964,6 @@ TABLES = {
             'PropertyName',
             'Label',
             'Value',
-            'Description',
             'DisplayOrder',
             'Hidden',
             'InsertedDT',
@@ -5973,7 +5972,6 @@ TABLES = {
         'update_columns': [
             'otName',
             'Label',
-            'Description',
             'DisplayOrder',
             'Hidden',
             'LastChecked',
