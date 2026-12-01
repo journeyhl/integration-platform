@@ -5952,6 +5952,33 @@ TABLES = {
             'Recordings',
         ],
     },
+    'hs.PropertyOptions': {
+        'keys': [
+            'ObjectType',
+            'PropertyName',
+            'Value',
+        ],
+        'columns': [
+            'ObjectType',
+            'otName',
+            'PropertyName',
+            'Label',
+            'Value',
+            'Description',
+            'DisplayOrder',
+            'Hidden',
+            'InsertedDT',
+            'LastChecked',
+        ],
+        'update_columns': [
+            'otName',
+            'Label',
+            'Description',
+            'DisplayOrder',
+            'Hidden',
+            'LastChecked',
+        ],
+    },
     
     
     

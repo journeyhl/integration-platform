@@ -44,12 +44,16 @@ class HubSpotProperties(Pipeline):
         return data_extract
 
     def transform(self, data_extract):
-        data_transformed = []
+        properties = []
+        property_options = []
         for item in data_extract:
-            data_transformed.append({
-                'ObjectType': item['ObjectType'],
-                'otName': item['otName'],
-                'Name': item['name'],
+            object_type = item['ObjectType']
+            ot_name = item['otName']
+            prop_name = item['name']            
+            properties.append({
+                'ObjectType': object_type,
+                'otName': ot_name,
+                'Name': prop_name,
                 'Label': item['label'],
                 'GroupName': item['groupName'],
                 'Description': item['description'],
@@ -66,12 +70,38 @@ class HubSpotProperties(Pipeline):
                 'CreatedAt': item.get('createdAt'),
                 'UpdatedAt': item.get('updatedAt'),
             })
+            if item.get('options') != []:
+                item_property_options = [
+                    {
+                        'ObjectType': object_type,
+                        'otName': ot_name,
+                        'PropertyName': prop_name,
+                        'Label': option['label'],
+                        'Value': option['value'],
+                        'Description': self.default_transformer.clean_string(option.get('description')),
+                        'DisplayOrder': option['displayOrder'],
+                        'Hidden': option['hidden'],
+                    }
+                    for option in item['options']
+                ]
+                property_options.extend(item_property_options)
+        data_transformed = {
+            'hs.Properties': properties,
+            'hs.PropertyOptions': property_options 
+        }
         return data_transformed
     
     def load(self, data_transformed):
         now = datetime.now(ZoneInfo('America/New_York'))
-        data_transformed = self.default_loader.add_to_list(ldata=data_transformed, additions={'InsertedDT': now, 'LastChecked': self.ts_extract})
-        self.centralstore.merge_table_paginated(table_name='hs.Properties', data=data_transformed)
+        for table, data in data_transformed.items():
+            data = self.default_loader.add_to_list(ldata=data, additions={'InsertedDT': now, 'LastChecked': self.ts_extract})
+            bp = 'here'
+            self.centralstore.merge_table_paginated(table_name=table, data=data)
+        bp = 'here'
+
+        # properties = self.default_loader.add_to_list(ldata=data_transformed, additions={'InsertedDT': now, 'LastChecked': self.ts_extract})
+        # options = self.default_loader.add_to_list(ldata=data_transformed, additions={'InsertedDT': now, 'LastChecked': self.ts_extract})
+        # self.centralstore.merge_table_paginated(table_name='hs.Properties', data=data_transformed)
         return data_transformed
     
     def log_results(self, data_loaded):
