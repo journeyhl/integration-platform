@@ -20,15 +20,13 @@ class KlaviyoWritebackHubspot(Pipeline):
 
     def extract(self):
         contacts = self.centralstore.query_to_dataframe(query=self.centralstore.queries.KlaviyoWritebackHubspot)
-        merged_contacts = self.centralstore.query_db(query="""
-        select RecordID, MergedContactIDs
-        from ucmiraw.HubspotCustomers
-        where mergedcontactids is not null
-        """)
+        merged_contacts = self.centralstore.query_to_dataframe(query=self.centralstore.queries.Hubspot_MergedContacts)
+        property_options = self.centralstore.query_db(f"select * from hs.PropertyOptions where ObjectType = 'contacts'")
         property_data = self.centralstore.query_db("select * from hs.Properties where otName = 'Contacts'").to_dicts()
         data_extract = {
             'contacts': contacts.to_dicts(),
             'merged_contacts': merged_contacts.to_dicts(),
+            'property_options': property_options.to_dicts()
         }
         self.read_only = [row['Name'] for row in property_data if row['ReadOnly'] == True]
         self.date_types = [row['Name'] for row in property_data if row['FieldType'] == 'date']
@@ -37,7 +35,7 @@ class KlaviyoWritebackHubspot(Pipeline):
     def transform(self, data_extract):
         contacts = self.transformer.landing(data_extract=data_extract)
         contacts_to_update, no_update = self.transformer_phase2.landing(data_transformed=contacts)
-        hubspot_payloads = self.transformer_phase3.landing(data_transformed=contacts_to_update)
+        hubspot_payloads = self.transformer_phase3.landing(data_transformed=contacts_to_update, property_options=data_extract['property_options'])
         data_transformed = {
             'contacts': contacts,
             'contacts_to_update': contacts_to_update,

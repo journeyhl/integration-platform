@@ -3,7 +3,7 @@ select RecordID, max(Timestamp) Timestamp
 from hs.KlaviyoHubspotWritebackLog
 group by RecordID
 )
-select top 100 h.ID
+select top 200 h.ID
       ,h.PhoneNumber
       ,h.Email
       ,h.FirstName
@@ -163,5 +163,6 @@ left join analytics.JHL_D2CCustomerOrderHistory d2c_last on h.PhoneNumber = d2c_
 left join analytics.JHL_D2CCustomerOrderHistory d2c_first on h.PhoneNumber = d2c_first.Phone and d2c_first.OrdersAsc_Phone = 1 and d2c_first.PartProdAccFee != 'No Orders'
 left join Logs l on p.HubspotRecordID = l.RecordID
 where HubspotRecordID is not null
-and (l.RecordID is null or l.Timestamp <= dateadd(hour, -7, getdate()))
-order by l.Timestamp
+-- and (l.RecordID is null or l.Timestamp <= dateadd(hour, -7, getdate()))
+and l.RecordID is null
+order by l.Timestamp desc

@@ -32,6 +32,7 @@ class Queries:
 #region CentralStoreQueries
 class CentralStoreQueries(Queries):
     '''Queries to be executed within db_CentralStore'''
+    Hubspot_MergedContacts: Query
     AdPortalAdVersions: Query
     AdPortal_AdCategories: Query
     AdPortal_AdDetailsDropdown: Query

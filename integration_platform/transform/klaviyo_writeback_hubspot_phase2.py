@@ -5,6 +5,7 @@ if TYPE_CHECKING:
 import logging
 import polars as pl
 from datetime import datetime
+from integration_platform.config.klaviyo_hubspot_map import state_map, reversed_state_map
 
 class TransformPhase2:
     def __init__(self, pipeline: KlaviyoWritebackHubspot):
@@ -93,6 +94,11 @@ class TransformPhase2:
                 value['update_hubspot'] = False
                 no_key.append(value)
                 bp = 'here'
+            elif v_klaviyo == None:
+                value['update_hubspot'] = False
+            elif value['hubspot_key'] in['phone', 'id'] or value['klaviyo_key'] == 'phone_number':
+                value['update_hubspot'] = False
+                continue
             elif value['klaviyo_key'] == 'zip' and value['hubspot_key'] == 'shipping_zip//billing_zip':
                 value['update_hubspot'] = self._compare_zip_codes(zip_hs=v_hubspot, zip_klaviyo=v_klaviyo)
             elif isinstance(v_klaviyo, str) and isinstance(v_hubspot, str):
@@ -113,6 +119,8 @@ class TransformPhase2:
         self.logger.info(f'{self.prefix}Comparing Klaviyo {self.current_value['klaviyo_key']} to Hubspot {self.current_value['hubspot']}')
         hs = self.pipeline.default_transformer.clean_string(string=v_hubspot) or ''
         k = self.pipeline.default_transformer.clean_string(v_klaviyo) or ''
+        if k == '' and hs != '':
+            return False
         if hs.lower() == k.lower():
             self.logger.info(f'{self.prefix}No {self.current_value['hubspot_key']} update needed')
             return False
@@ -163,19 +171,51 @@ class TransformPhase2:
         return new_values
 
     def _format_for_hubspot_(self, values):
+        fmt_values = []
+        contact_outside_of_us = False
         for value in values:
             k = value['klaviyo']
             if isinstance(k, datetime):
                 value['klaviyo'] = k.strftime('%Y-%m-%d') if value['hubspot_key'].lower() in self.pipeline.date_types else str(int(k.timestamp()))
             elif isinstance(k, bool):
                 value['klaviyo'] = 'true' if k else 'false'
+            elif value['hubspot_key'] in ['hubspot_owner_id', 'favorite_features', 'call_disposition']:
+                continue
+            elif value['hubspot_key'] in ['phone_option', 'email_option']:
+                if value['klaviyo'] == 'Opt-In':
+                    value['klaviyo'] = True
+                elif value['Klaviyo'] == 'Opt-Out':
+                    value['klaviyo'] = False
+                else:
+                    continue
             elif isinstance(k, (int, float)):
                 value['klaviyo'] = str(k)
             elif isinstance(k, str):
-                continue
+                if value['hubspot_key'] in ['shipping_state', 'billing_state']:
+                    state = self._format_states_(value=value)
+                    if not state: 
+                        continue 
+                    value['klaviyo'] = state
+                elif value['hubspot_key'] in ['hs_lead_status']:
+                    value['klaviyo'] = value['klaviyo'].upper()
             elif isinstance(k, list):
                 value['klaviyo'] = ','.join(k)
             else:
                 bp = 'here'
-        return values
+            fmt_values.append(value)
+        return fmt_values
 
+    def _format_states_(self, value):
+        full_name = state_map.get(value['klaviyo'].upper())
+        second_check = reversed_state_map.get(value['klaviyo'].lower())
+
+        if len(value['klaviyo']) == 2:
+            if full_name:
+                return full_name.upper()
+            else:
+                return None
+        else:
+            if second_check:
+                return value['klaviyo'].upper()
+            else: 
+                return None
