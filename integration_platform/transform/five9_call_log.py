@@ -49,7 +49,7 @@ class Transform:
             'AGENT',
             'AGENT NAME',
             'DISPOSITION',
-            'ANI',
+            # 'ANI',
             'CUSTOMER NAME',
             'CALL TIME',
             'BILL TIME (ROUNDED)',

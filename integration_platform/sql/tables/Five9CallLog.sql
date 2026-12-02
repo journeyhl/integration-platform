@@ -8,6 +8,7 @@ if not exists(
 begin
     create table Five9CallLog(
     DNIS varchar(12),
+    ANI varchar(12),
     CallID varchar(20) not null,
     Date date,
     Timestamp datetime not null,

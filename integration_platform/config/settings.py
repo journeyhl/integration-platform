@@ -5901,6 +5901,7 @@ TABLES = {
         ],
         'columns': [
             'DNIS',
+            'ANI',
             'CallID',
             'Date',
             'Timestamp',
@@ -5928,6 +5929,7 @@ TABLES = {
         ],
         'update_columns': [
             'DNIS',
+            'ANI',
             'Date',
             'Campaign',
             'Skill',
