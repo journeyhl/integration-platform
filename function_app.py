@@ -1246,6 +1246,20 @@ def five9_call_log(timer: af.TimerRequest):
 #endregion
 
 
+#region                                               klaviyo_hubspot_orchestrator
+#Runs UCMI_Hubspot then Klaviyo Newsletter (newsletter + created/updated contacts)
+#Next, runs KlaviyoDataPush. Finally, runs KlaviyoWritebackHubspot
+#Every 30 mins
+@app.timer_trigger(
+    schedule = '30 * * * *',
+    arg_name='timer',
+    run_on_startup = False
+)
+def klaviyo_hubspot_orchestrator(timer: af.TimerRequest):
+    from integration_platform.orechestrators.klaviyo_hubspot import run
+    orechestrator = run(function='klaviyo_hubspot_orchestrator', interval_mins=30) #klaviyo_hubspot_orchestrator
+    #TODO: finish this
+#endregion
 
 #!!!!
 #MARK: Need to add!!!!!!
