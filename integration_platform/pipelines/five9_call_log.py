@@ -14,10 +14,9 @@ class Five9CallLog(Pipeline):
         self.sftp = SFTP(self)
 
     def extract(self):
-        now = (datetime.now(ZoneInfo('America/New_York')) - timedelta(hours=4)).strftime('%Y_%m-%d_%H_01')
         now = datetime.now(ZoneInfo('America/New_York')).strftime('%Y-%m-%d')
+        path = f'/apps/five9/reports/CallLogHistoric_1202.csv'
         path = f'/apps/five9/reports/InboundCallLog{now}.csv'
-        # path = f'/apps/five9/reports/CallLogHistoric_1202.csv'
 
         five9_extract = self.sftp.get_file_as_dataframe(type='csv', path=path)
         db_extract = self.centralstore.query_db(f"""select * from Five9CallSegments f where f.Timestamp >= getdate()-1""")
