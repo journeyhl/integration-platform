@@ -47,7 +47,6 @@ class Load:
            
           - Sends consent/subscription updates to Klaviyo in bulk. If no updates to be made, doesn't send anything
         '''        
-        bp = 'here' #change below line to both when done
         updated_or_created = self._load_customer_records_(customer_records=data_transformed['customer_records'], create_update_both='Both')
         self._load_consent_updates_(consent_updates=data_transformed['consent_updates'])
         self._load_consent_updates_(consent_updates=data_transformed['historic_consent_updates'], historical_import=True)
@@ -66,8 +65,8 @@ class Load:
                 'Action': record['action'],
                 'FieldsAdded': fields_added,
                 'FieldsChanged': None if not record['fields_changed'] else json.dumps(record['fields_changed']),
-                'SentUpdate': True if record['klaviyo_response'] in [200, 202] or record['ConsentUpdate'] != None else False,
-                'ConsentUpdate': record['ConsentUpdate'],
+                'SentUpdate': True if record['klaviyo_response'] in [200, 202] or record.get('ConsentUpdate') != None else False,
+                'ConsentUpdate': record.get('ConsentUpdate'),
                 'LastChecked': datetime.now(ZoneInfo('America/New_York'))
             }
             bp = 'here'
@@ -186,5 +185,11 @@ class Load:
         if total == 0:
             self.logger.warning(f'No profiles to add to Newsletter, skipping...')
             return
-        addition = self.pipeline.klaviyo.add_profiles_to_list(payload=payload_profiles_to_add)
+        self.logger.info(f'Adding {total} records to Newsletter list')
+        response = self.pipeline.klaviyo.add_profiles_to_list(payload=payload_profiles_to_add)
+        if response.status_code == 204:
+            self.logger.info(f'{response.status_code} {response.reason}')
+        else:
+            self.pipeline.klaviyo.helper.parse_errors(response=response)
+
         bp = 'here'

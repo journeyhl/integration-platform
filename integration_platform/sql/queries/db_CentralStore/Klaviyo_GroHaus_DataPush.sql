@@ -5,7 +5,7 @@ from klaviyo.DataPushLog
 group by Email
 )
 , TopLevel as(
-	select distinct 'Create' Action
+	select distinct top 250 'Create' Action
 		, c.*
 		, pe.ID KlaviyoID
 		, pe.PhoneNumber PhoneNumber_email
@@ -296,7 +296,7 @@ group by Email
 	 , pps.Mkt_Push_CanReceivePush Mkt_Push_CanReceivePush_phone
 , pps.Mkt_Push_Consent Mkt_Push_Consent_phone
 , pps.Mkt_Push_ConsentTimestamp Mkt_Push_ConsentTimestamp_phone
-, ese.Timestamp SuppressionReason_email
+, ese.Reason SuppressionReason_email
 , ese.Timestamp SuppressionTimestamp_email
 , esp.Reason SuppressionReason_phone
 , esp.Timestamp SuppressionTimestamp_phone
@@ -310,8 +310,12 @@ group by Email
 	left join klaviyo.EmailSuppressions ese on pe.ID = ese.ID
 	left join klaviyo.EmailSuppressions esp on pp.ID = esp.ID
 	where (pe.Email is null and pp.PhoneNumber is null and pp.RawPhoneNumber is null)
-	and c.Marketingcontactstatus in('Marketing Contact', 'true')
-	and c.Email is not null and right(c.Email, 8) != '@zap.com' and c.email != ''
+	and c.Email is not null and right(c.Email, 8) != '@zap.com' and c.email != ''	
+	and (c.Marketingcontactstatus in('Marketing Contact', 'true')
+	or c.EmailOption = 'Opt-In'
+	or c.EmailLastUpdatedDatetime is not null
+	or c.AcceptsMarketing = 'true'
+	)
 	union
 	select distinct 'Update' Action
 		, c.*
@@ -604,7 +608,7 @@ group by Email
 	 , pps.Mkt_Push_CanReceivePush Mkt_Push_CanReceivePush_phone
 , pps.Mkt_Push_Consent Mkt_Push_Consent_phone
 , pps.Mkt_Push_ConsentTimestamp Mkt_Push_ConsentTimestamp_phone
-, ese.Timestamp SuppressionReason_email
+, ese.Reason SuppressionReason_email
 , ese.Timestamp SuppressionTimestamp_email
 , esp.Reason SuppressionReason_phone
 , esp.Timestamp SuppressionTimestamp_phone
@@ -618,8 +622,12 @@ group by Email
 	left join klaviyo.EmailSuppressions ese on pe.ID = ese.ID
 	left join klaviyo.EmailSuppressions esp on pp.ID = esp.ID
 	where (pe.Email is not null or pp.Email is not null)
-	and c.Marketingcontactstatus in('Marketing Contact', 'true')
 	and c.Email is not null and right(c.Email, 8) != '@zap.com' and c.email != ''
+	and (c.Marketingcontactstatus in('Marketing Contact', 'true')
+	or c.EmailOption = 'Opt-In'
+	or c.EmailLastUpdatedDatetime is not null
+	or c.AcceptsMarketing = 'true'
+	)
 -- and ppp.Consent is not null and pes.Mkt_Email_Consent = 'SUBSCRIBED' and pes.Mkt_SMS_CanReceiveSMS = 1
 )
 select distinct top 1000 t.*
@@ -638,9 +646,11 @@ from TopLevel t
 left join analytics.JHL_D2CCustomerOrderHistory d2c_last on t.PhoneNumberFmt = d2c_last.Phone and d2c_last.OrdersDesc_Phone = 1 and d2c_last.PartProdAccFee != 'No Orders'
 left join analytics.JHL_D2CCustomerOrderHistory d2c_first on t.PhoneNumberFmt = d2c_first.Phone and d2c_first.OrdersAsc_Phone = 1 and d2c_first.PartProdAccFee != 'No Orders'
 left join DataPushLog dpl on t.Email = dpl.Email
-where t.Email != '' and (dpl.LastChecked <= dateadd(hour, -7, getdate()) or dpl.LastChecked is null)
+where t.Email != '' --and (dpl.LastChecked <= dateadd(hour, -5.5, getdate()) or dpl.LastChecked is null)
+and (dpl.LastChecked <= dateadd(hour, -7, getdate()) or dpl.LastChecked is null)
 -- and d2c_last.DatePlaced is not null
 -- and coalesce(t.Mkt_Email_ConsentTimestamp_email, t.Mkt_Email_ConsentTimestamp_phone) is not null
 -- and dpl.LastChecked is null
-and t.Product is not null
-order by LastModifiedDate desc, dpl.LastChecked
+-- and t.Product is not null
+-- order by LastModifiedDate desc, dpl.LastChecked
+order by dpl.LastChecked, LastModifiedDate desc

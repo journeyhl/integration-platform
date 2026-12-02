@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 
-def run(interval_mins: int):
+def run(function: str, interval_mins: int):
     interval_hours = interval_mins / 60
     fn = '.debug-klaviyo_hubspot_data_feed'
     hubspot = UCMI_HubspotCustomers(function=fn, rapid_fire=True, rapid_fire_frequency_mins=interval_mins)
@@ -52,6 +52,6 @@ def run_24h():
 
 
 
-run(interval_mins=300)
+run(function='debug', interval_mins=60)
 # run_24h()
 bp = 'here'

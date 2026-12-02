@@ -796,9 +796,16 @@ class Transform:
         update_klaviyo_call_center_consent = []
         add_to_newsletter = {'data':[]}
         total = len(customer_records)
-        call_center_consent = False
+        contacts_with_email_last_updated_dt = 0
         for i, customer in enumerate(customer_records):
+            try:
+                id = customer['payload']['data']['id'] or None
+            except Exception as e:
+                self.logger.warning(f'{self.current_prefix}No Klaviyo ID found, skipping')
+                continue
             customer['ConsentUpdate'] = None
+            consent_payload = None
+            unsubscribe_date = None
             entries = 0
             self.current_customer_email = customer['db']['Email']
             self.current_prefix = f'{i+1}/{total}, {self.current_customer_email}: '
@@ -806,7 +813,10 @@ class Transform:
                 continue
             klaviyo = customer['klaviyo_response']['data']['attributes']['subscriptions']
             db = customer['db_consent']
-
+            if klaviyo['email']['marketing']['consent'] not in['SUBSCRIBED', 'NEVER_SUBSCRIBED']:
+                unsubscribe_date_str = next((unsub['timestamp'][:-9] for unsub in klaviyo['email']['marketing']['suppression'] if unsub['reason'] == 'UNSUBSCRIBE'), None)
+                unsubscribe_date = self.default_transformer.parse_date_str(date_str=unsubscribe_date_str, tries=0)
+                bp = 'here'
             k_email_consent = klaviyo['email']['marketing']['can_receive_email_marketing'] == True and klaviyo['email']['marketing']['consent'] == 'SUBSCRIBED' and klaviyo['email']['marketing']['suppression'] == []
             db_email_consent = (
                 (db['Mkt_Email_Consent_phone'] == 'SUBSCRIBED' and db['Mkt_Email_CanReceiveEmail_phone'] == True and not db['SuppressionReason_phone'])
@@ -823,8 +833,14 @@ class Transform:
             )
 
 
+            db_email_consent_from_call_center_v2 = (
+                (db['AcceptsMarketing'] == 'true' or db['EmailOption'] == 'Opt-In' or db['EmailLastUpdatedDatetime'] != None)
+                and not db['SuppressionReason_email'] and not db['SuppressionReason_phone'] 
+            )
+
             consent_header = self._format_consent_header_(customer=customer)
-            if k_email_consent != db_email_consent:
+            
+            if k_email_consent != db_email_consent and not db_email_consent_from_call_center_v2:
                 '''If Klaviyo'''
                 if klaviyo['email']['marketing']['consent'] != 'NEVER_SUBSCRIBED':
                     bp = 'here'
@@ -833,7 +849,7 @@ class Transform:
                 customer['ConsentUpdate'] = 'Email'
                 self.logger.info(f'{self.current_prefix}Email consent will be updated')
                 consent_payload = self._format_consent_(consent_header=consent_header, email_sms='email')
-                add_to_newsletter['data'].append({'type': 'profile', 'id': customer['payload']['data']['id']})
+                add_to_newsletter['data'].append({'type': 'profile', 'id': id})
                 entries+=1
             if k_sms_consent != db_sms_consent and not k_sms_consent:
                 customer['ConsentUpdate'] = 'SMS' if not customer['ConsentUpdate'] else 'Email & SMS'
@@ -841,13 +857,20 @@ class Transform:
                 consent_payload = self._format_consent_(consent_header=consent_header, email_sms='sms')
                 bp = 'here'
                 entries+=1
-            db_email_consent_from_call_center = db['EmailOption']
+            
+            bp = 'here'
             if entries >= 1:
                 update_klaviyo.append(consent_payload)
 
-            if db_email_consent_from_call_center and not k_email_consent:
-                db_consent_timestamp = db['Mkt_Email_ConsentTimestamp_email'] or db['Mkt_Email_ConsentTimestamp_phone'] 
-                if db['EmailLastUpdatedDatetime'] == None and db_consent_timestamp != None:
+            if (db_email_consent_from_call_center_v2) and not k_email_consent:
+                call_center_consent_header = self._format_consent_header_(customer=customer)
+                db_consent_timestamp = db['Mkt_Email_ConsentTimestamp_email'] or db['Mkt_Email_ConsentTimestamp_phone']
+                if db_consent_timestamp or db['EmailLastUpdatedDatetime']:
+                    contacts_with_email_last_updated_dt += 1
+                if db['EmailLastUpdatedDatetime'] == None and db_consent_timestamp != None: #if we hit continue here, the record should have been added to update_klaviyo
+                    continue
+                elif unsubscribe_date != None and db_consent_timestamp != None and unsubscribe_date >= db_consent_timestamp and unsubscribe_date >= db['EmailLastUpdatedDatetime']:
+                    self.logger.info(f'Customer unsubscribed after the latest consent timestamp. Email Registered: {db['EmailLastUpdatedDatetime'].strftime('%Y/%m/%dT%H:%M:%S')}, Consented/Subscribed: {db_consent_timestamp.strftime('%Y/%m/%dT%H:%M:%S')}, Unsubscribed: {unsubscribe_date.strftime('%Y/%m/%dT%H:%M:%S')}')
                     continue
                 elif db['EmailLastUpdatedDatetime'] and db_consent_timestamp and db['EmailLastUpdatedDatetime'] <= db_consent_timestamp:
                     continue
@@ -855,12 +878,16 @@ class Transform:
                     consented_at = datetime.strftime(datetime.now(ZoneInfo('America/New_York')), '%Y-%m-%dT%H:%M:%SZ')
                 else:
                     consented_at = datetime.strftime(db['EmailLastUpdatedDatetime'] , '%Y-%m-%dT%H:%M:%SZ')
-                call_center_consent_payload = self._format_consent_(consent_header=consent_header, email_sms='email')
+                self.logger.info(f'{self.current_prefix}Email consent will be updated')
+                call_center_consent_payload = self._format_consent_(consent_header=call_center_consent_header, email_sms='email')
                 call_center_consent_payload['attributes']['subscriptions']['email']['marketing']['consented_at'] = consented_at
                 update_klaviyo_call_center_consent.append(call_center_consent_payload)
-                add_to_newsletter['data'].append({'type': 'profile', 'id': customer['payload']['data']['id']})
+                add_to_newsletter['data'].append({'type': 'profile', 'id': id})
                 bp = 'here'
 
+
+        self.logger.warning(f'{len(update_klaviyo) + len(update_klaviyo_call_center_consent)} profiles are due for a consent update')
+        self.logger.warning(f"{len(update_klaviyo)} are to receive normal consent updates and {len(update_klaviyo_call_center_consent)} will have their consent be updated with the date of the call center's 'EmailLastUpdatedDatetime' field")
         consent_updates = {'profiles': {'data': update_klaviyo}}
         historic_consent_updates = {'profiles': {'data': update_klaviyo_call_center_consent}}
         return consent_updates, historic_consent_updates, add_to_newsletter, customer_records
