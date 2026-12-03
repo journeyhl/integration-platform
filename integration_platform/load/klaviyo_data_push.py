@@ -100,7 +100,7 @@ class Load:
         '''        
         created = 0
         updated = 0
-        updated_or_created = [customer for customer in customer_records if customer['fields_added'] or customer['fields_changed']]
+        updated_or_created = [customer for customer in customer_records if customer.get('fields_added') or customer.get('fields_changed')]
         total = len(updated_or_created)
         self.logger.info(f'{len(customer_records) - len(updated_or_created)} records will be skipped as no updates were found to be needed')
         if create_update_both != 'Both':

@@ -230,7 +230,20 @@ class Transform:
         for i, customer in enumerate(extract_w_profiles):
             self.current_customer_email = customer['Email']
             self.current_prefix = f'{i+1}/{total}, {self.current_customer_email}: '
-            payload = self.pipeline.klaviyo.payload_profile if customer['Action'] == 'Create' else {'data': customer['klaviyo_profile']}
+            if customer['Action'] == 'Create':
+                payload = {
+                    'data': {
+                        'type': 'profile',
+                        'attributes': {
+                            'email': None,
+                            'phone_number': None,
+                            'location': {},
+                            'properties': {}
+                        }
+                    }
+                }
+            else:
+                payload = {'data': customer['klaviyo_profile']}
             customer_record = self.__format_payload__(action=customer['Action'], customer=customer, payload=payload)
             # customer_record['hubspot_response'] = customer['hubspot_profile']
             customer_records.append(customer_record)
