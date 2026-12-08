@@ -1046,6 +1046,8 @@ class HubSpotAPI:
                     bp = 'here'
             elif response.status_code == 200:
                 self.logger.info(f'{log_prefix}Successfully updated {object_id}!')
+            elif response.status_code == 400:
+                self.logger.warning(jresponse['message'])
             else:
                 bp = 'here'
         except Exception as e:

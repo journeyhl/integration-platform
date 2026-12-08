@@ -5,7 +5,7 @@ from integration_platform.pipelines.klaviyo_newsletter import KlaviyoNewsletter
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-cutoff = datetime.now(ZoneInfo('America/New_York')) - timedelta(days=1)
+cutoff = datetime.now(ZoneInfo('America/New_York')) - timedelta(days=5)
 cutoff_str = cutoff.strftime('%Y-%m-%dT%H:%M:%SZ')
 
 

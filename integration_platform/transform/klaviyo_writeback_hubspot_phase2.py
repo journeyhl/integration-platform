@@ -9,6 +9,28 @@ from integration_platform.config.klaviyo_hubspot_map import state_map, reversed_
 
 class TransformPhase2:
     def __init__(self, pipeline: KlaviyoWritebackHubspot):
+        ''':class:`~integration_platform.transform.klaviyo_writeback_hubspot_phase2.TransformPhase2`
+        ---
+        
+        This transformation phase compares the values found from the contact record in Klaviyo to the one found in Hubspot
+        
+        
+        Parameters
+        ---
+        :param (*KlaviyoWritebackHubspot*) `pipeline`: parent pipeline
+        
+        Returns
+        ---
+        :return `final_contacts_needing_update` (dict): _description_
+        :return `no_update` (list): _description_
+        
+        <hr>
+        
+        Sets
+        ---
+        - self.`~integration_platform.transform.klaviyo_writeback_hubspot_phase2.TransformPhase2.pipeline`
+        - self.`~integration_platform.transform.klaviyo_writeback_hubspot_phase2.TransformPhase2.logger`
+        '''        
         self.pipeline = pipeline
         self.logger = logging.getLogger(f'{pipeline.pipeline_name}.TransformPhase2')
         pass
@@ -26,8 +48,8 @@ class TransformPhase2:
         final_contacts_needing_update = {}
         for i, (hubspot_id, change_list) in enumerate(self.prelim_contacts_needing_update.items()):
             self.prefix = f'{i+1}/{total}, {hubspot_id}: '
-            change_list = self.comparer(values=change_list)
             change_list = self._split_dual_keys_(values=change_list)
+            change_list = self.comparer(values=change_list)
             change_list = self._format_for_hubspot_(values=change_list)
             if change_list != []:
                 final_contacts_needing_update[hubspot_id] = change_list
@@ -81,6 +103,47 @@ class TransformPhase2:
 
     #MARK: comparer
     def comparer(self, values):
+        ''':class:`~integration_platform.transform.klaviyo_writeback_hubspot_phase2.TransformPhase2`.:meth:`~integration_platform.transform.klaviyo_writeback_hubspot_phase2.TransformPhase2.comparer`
+        ---
+        
+        For each contact, this method compares each value found in the response from klaviyo to the one from hubspot.<br>If they are the same, the contact is skipped and will not be updated<br>If they differ, that property and the value from Klaviyo will be added to the payload sent to hubspot to update the contact
+        
+        Parameters
+        ---
+        :param (*_type_*) `values`: preliminary list of values to be updated for each contact. Each list entry is a dict containing the klaviyo value & key, hubspot value & key and whether or not the preliminary check determined if it may need an update
+        
+        Returns
+        ---
+        :return `values_to_update` (_type_): list of dicts (same format as entries in values) containing data for properties to update in hubspot
+        
+        <hr>
+        
+        Sets
+        ---
+        - #### ____replace_with_class_level_variable_pls____
+        
+        <hr>
+        
+        ## Upstream Calls (Methods/Functions Called by)
+        
+         ### :class:`~integration_platform.transform.klaviyo_writeback_hubspot_phase2.TransformPhase2`.:meth:`~integration_platform.transform.klaviyo_writeback_hubspot_phase2.TransformPhase2.landing`
+        
+          - Orchestrator method for class
+        
+        ## Downstream Calls (Methods/Functions called)
+        
+         ### :class:`~integration_platform.helpers.klaviyo_api_helper.KlaviyoAPIHelper`.:meth:`~integration_platform.helpers.klaviyo_api_helper.KlaviyoAPIHelper.__parse_and_compare_dates__`
+        
+          - Parses date strings from klaviyo to datetime so that we may compare them against other datetime values
+        
+         ### :class:`~integration_platform.transform.klaviyo_writeback_hubspot_phase2.TransformPhase2`.:meth:`~integration_platform.transform.klaviyo_writeback_hubspot_phase2.TransformPhase2._compare_zip_codes`
+           
+          - Compares zip code values. If the first 5 digits match, don't update hubspot
+        
+         ### :class:`~integration_platform.transform.klaviyo_writeback_hubspot_phase2.TransformPhase2`.:meth:`~integration_platform.transform.klaviyo_writeback_hubspot_phase2.TransformPhase2._compare_strings_`
+           
+          - Compares standard string values
+        '''        
         total_vals = len(values)
         record_prefix = self.prefix
         no_key = []
@@ -99,7 +162,7 @@ class TransformPhase2:
             elif value['hubspot_key'] in['phone', 'id'] or value['klaviyo_key'] == 'phone_number':
                 value['update_hubspot'] = False
                 continue
-            elif value['klaviyo_key'] == 'zip' and value['hubspot_key'] == 'shipping_zip//billing_zip':
+            elif value['klaviyo_key'] == 'zip' and value['hubspot_key'] in ['shipping_zip', 'billing_zip']:
                 value['update_hubspot'] = self._compare_zip_codes(zip_hs=v_hubspot, zip_klaviyo=v_klaviyo)
             elif isinstance(v_klaviyo, str) and isinstance(v_hubspot, str):
                 value['update_hubspot'] = self._compare_strings_(v_hubspot=v_hubspot, v_klaviyo=v_klaviyo)
@@ -164,7 +227,25 @@ class TransformPhase2:
                     for key in value['hubspot_key'].split('//')
                 ]
                 self.logger.warning(f'Split {value['hubspot_key']} to two entries: {', '.join(value['hubspot_key'].split('//'))}')
-                new_values.extend(local_splits)
+                for splitv in local_splits:
+                    if splitv['hubspot_key'] in ['shipping_state', 'billing_state']:
+                        state = self._format_states_(value=splitv)
+                        if not state:
+                            continue
+                        splitv['klaviyo'] = state
+                        bp = 'here'
+
+                    if splitv['klaviyo'] and splitv['hubspot']:
+                        if splitv['klaviyo'].lower() == splitv['hubspot'].lower():
+                            continue
+                        elif splitv['klaviyo'].lower() in splitv['hubspot']:
+                            continue
+                        else:
+                            new_values.append(splitv)
+                    elif splitv['klaviyo'] and not splitv['hubspot']:
+                        new_values.append(splitv)
+                    else:
+                        continue
             else:
                 new_values.append(value)
         bp = 'here'
@@ -206,6 +287,9 @@ class TransformPhase2:
         return fmt_values
 
     def _format_states_(self, value):
+        if not value['klaviyo']:
+            self.logger.info(f'No {value['klaviyo_key']} value, skipping')
+            return None
         full_name = state_map.get(value['klaviyo'].upper())
         second_check = reversed_state_map.get(value['klaviyo'].lower())
 

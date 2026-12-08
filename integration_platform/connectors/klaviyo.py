@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING,  Any, Iterator
 if TYPE_CHECKING:
     from integration_platform.pipelines.klaviyo_newsletter import KlaviyoNewsletter
     from integration_platform.pipelines.klaviyo_data_push import KlaviyoDataPush
+    from integration_platform.pipelines.klaviyo_data_push_fix import KlaviyoDataPushFix
     from integration_platform.pipelines.klaviyo_writeback_hubspot import KlaviyoWritebackHubspot
 import logging
 from integration_platform.config.settings import KLAYVIO
@@ -29,7 +30,7 @@ class KlaviyoAPI:
     - ## :meth:`~integration_platform.connectors.klaviyo.KlaviyoAPI.__page__`
     - ## :meth:`~integration_platform.connectors.klaviyo.KlaviyoAPI._set_fields_`
     '''
-    def __init__(self, pipeline: KlaviyoNewsletter | KlaviyoDataPush | KlaviyoWritebackHubspot) -> None:
+    def __init__(self, pipeline: KlaviyoNewsletter | KlaviyoDataPush | KlaviyoWritebackHubspot | KlaviyoDataPushFix) -> None:
         self.pipeline = pipeline
         if type(pipeline) == str:
             self.logger = logging.getLogger(f'{pipeline}.KlaviyoAPI')
@@ -195,6 +196,24 @@ class KlaviyoAPI:
         response = self._post_data_(url=url, payload=payload)
         return response
     
+    def fix_profiles_remove_props(self, payload: dict):
+        ''':class:`~integration_platform.connectors.klaviyo.KlaviyoAPI`.:meth:`~integration_platform.connectors.klaviyo.KlaviyoAPI.fix_profiles_remove_props`
+        ---
+        
+        Given a profile payload, send it to klaviyo to update the profile if it exists, or create if it doesn't
+        
+        Parameters
+        ---
+        :param (*dict*) `payload`: Profile payload to be posted to Klaviyo
+        
+        Returns
+        ---
+        :return `response` (_type_): _description_
+        '''        
+        url = 'https://a.klaviyo.com/api/profile-import'
+        response = self._patch_data_(url=url, payload=payload)
+        return response
+    
     #MARK: subscribe_profiles
     def subscribe_profiles(self, payload: dict):
         ''':class:`~integration_platform.connectors.klaviyo.KlaviyoAPI`.:meth:`~integration_platform.connectors.klaviyo.KlaviyoAPI.subscribe_profiles`
@@ -299,6 +318,27 @@ class KlaviyoAPI:
         t_response = response.text
         return response
 
+    #MARK _post_data_
+    def _patch_data_(self, url: str, payload: dict):
+        ''':class:`~integration_platform.connectors.klaviyo.KlaviyoAPI`.:meth:`~integration_platform.connectors.klaviyo.KlaviyoAPI._patch_data_`
+        ---
+        
+        Sends PATCH command to Klaviyo api with payload
+        
+        Parameters
+        ---
+        :param (*str*) `url`: url to send payload to
+        :param (*dict*) `payload`: data to send to Klaviyo API
+        
+        Returns
+        ---
+        :return `response` (requests.Reponse): Response from Klaviyo API POPATCHST operation
+        '''        
+        pl = json.dumps(payload, default=self._json_default_)
+        response = requests.patch(url=url, headers=self.headers, data=pl)
+        t_response = response.text
+        return response
+    
     def _json_default_(self, o):
         if isinstance(o, Decimal):
             return float(o)
@@ -321,17 +361,7 @@ class KlaviyoAPI:
         self.fields_profile = ['anonymous_id', 'created', 'email', 'external_id', 'first_name', 'id', 'image', 'last_event_date', 'last_name', 'locale', 'location', 'organization', 'phone_number', 'predictive_analytics', 'properties', 'subscriptions', 'title', 'updated', 'whatsapp_bsuid']
         self.list_fields_profile = ['created','email','external_id','first_name','id','image','joined_group_at','last_event_date','last_name','locale','location','location.address1','location.address2','location.city','location.country','location.ip','location.latitude','location.longitude','location.region','location.timezone','location.zip','organization','phone_number','predictive_analytics','predictive_analytics.average_days_between_orders','predictive_analytics.average_order_value','predictive_analytics.churn_probability','predictive_analytics.expected_date_of_next_order','predictive_analytics.historic_clv','predictive_analytics.historic_number_of_orders','predictive_analytics.predicted_clv','predictive_analytics.predicted_number_of_orders','predictive_analytics.ranked_channel_affinity','predictive_analytics.total_clv','properties','subscriptions','subscriptions.email','subscriptions.email.click_tracking','subscriptions.email.click_tracking.can_receive','subscriptions.email.click_tracking.consent','subscriptions.email.click_tracking.consent_timestamp','subscriptions.email.click_tracking.created_timestamp','subscriptions.email.click_tracking.last_updated','subscriptions.email.click_tracking.metadata','subscriptions.email.click_tracking.valid_until','subscriptions.email.marketing','subscriptions.email.marketing.can_receive_email_marketing','subscriptions.email.marketing.consent','subscriptions.email.marketing.consent_timestamp','subscriptions.email.marketing.custom_method_detail','subscriptions.email.marketing.double_optin','subscriptions.email.marketing.last_updated','subscriptions.email.marketing.list_suppressions','subscriptions.email.marketing.method','subscriptions.email.marketing.method_detail','subscriptions.email.marketing.suppression','subscriptions.email.open_tracking','subscriptions.email.open_tracking.can_receive','subscriptions.email.open_tracking.consent','subscriptions.email.open_tracking.consent_timestamp','subscriptions.email.open_tracking.created_timestamp','subscriptions.email.open_tracking.last_updated','subscriptions.email.open_tracking.metadata','subscriptions.email.open_tracking.valid_until','subscriptions.mobile_push','subscriptions.mobile_push.marketing','subscriptions.mobile_push.marketing.can_receive_push_marketing','subscriptions.mobile_push.marketing.consent','subscriptions.mobile_push.marketing.consent_timestamp','subscriptions.sms','subscriptions.sms.marketing','subscriptions.sms.marketing.can_receive_sms_marketing','subscriptions.sms.marketing.consent','subscriptions.sms.marketing.consent_timestamp','subscriptions.sms.marketing.last_updated','subscriptions.sms.marketing.method','subscriptions.sms.marketing.method_detail','subscriptions.sms.transactional','subscriptions.sms.transactional.can_receive_sms_transactional','subscriptions.sms.transactional.consent','subscriptions.sms.transactional.consent_timestamp','subscriptions.sms.transactional.last_updated','subscriptions.sms.transactional.method','subscriptions.sms.transactional.method_detail','subscriptions.whatsapp','subscriptions.whatsapp.conversational','subscriptions.whatsapp.conversational.can_receive','subscriptions.whatsapp.conversational.consent','subscriptions.whatsapp.conversational.consent_timestamp','subscriptions.whatsapp.conversational.created_timestamp','subscriptions.whatsapp.conversational.last_updated','subscriptions.whatsapp.conversational.metadata','subscriptions.whatsapp.conversational.phone_number','subscriptions.whatsapp.conversational.valid_until','subscriptions.whatsapp.marketing','subscriptions.whatsapp.marketing.can_receive','subscriptions.whatsapp.marketing.consent','subscriptions.whatsapp.marketing.consent_timestamp','subscriptions.whatsapp.marketing.created_timestamp','subscriptions.whatsapp.marketing.last_updated','subscriptions.whatsapp.marketing.metadata','subscriptions.whatsapp.marketing.phone_number','subscriptions.whatsapp.marketing.valid_until','subscriptions.whatsapp.transactional','subscriptions.whatsapp.transactional.can_receive','subscriptions.whatsapp.transactional.consent','subscriptions.whatsapp.transactional.consent_timestamp','subscriptions.whatsapp.transactional.created_timestamp','subscriptions.whatsapp.transactional.last_updated','subscriptions.whatsapp.transactional.metadata','subscriptions.whatsapp.transactional.phone_number','subscriptions.whatsapp.transactional.valid_until','title','updated',]
         self.fields_add_profile = ['subscriptions', 'predictive_analytics']
-        self.payload_profile = {
-            'data': {
-                'type': 'profile',
-                'attributes': {
-                    'email': None,
-                    'phone_number': None,
-                    'location': {},
-                    'properties': {}
-                }
-            }
-        }
+        
 
 
     #MARK: _set_mappings_
@@ -559,6 +589,8 @@ class KlaviyoAPI:
             'utm_medium': 'UTMMedium',      'UTM Medium': 'UTMMedium',
             'utm_campaign': 'UTMCampaign',  'UTM Campaign': 'UTMCampaign',
             'utm_term': 'UTMTerm',          'UTM Term': 'UTMTerm',
+            'EcommerceContact': 'EcommerceContact',
+            'SourceStore': 'SourceStore',
             # set in __do_utms__, each merges two source keys
         }
         #MARK: map_properties_create
@@ -662,4 +694,6 @@ class KlaviyoAPI:
             'UTMMedium': 'utm_medium',     # or 'UTM Medium'
             'UTMCampaign': 'utm_campaign', # or 'UTM Campaign'
             'UTMTerm': 'utm_term',         # or 'UTM Term'
+            'EcommerceContact': 'EcommerceContact',
+            'SourceStore': 'SourceStore',
         }

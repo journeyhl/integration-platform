@@ -50,6 +50,9 @@ class KlaviyoWritebackHubspot(Pipeline):
         total = len(data_transformed['hubspot_payloads'])
         for i, contact in enumerate(data_transformed['hubspot_payloads']):
             prefix = f'{i+1}/{total}: '
+            if contact['payload'] == {'properties': {}}:
+                self.logger.info(f'{prefix}No update needed')
+                continue
             self.hubspot.update_object_by_id(object_type='contacts', object_id=contact['object_id'], property_payload=contact['payload'], log_prefix=prefix)
             data_loaded.append({'RecordID': contact['object_id'], 'Payload': json.dumps(contact['payload']), 'Timestamp': timestamp})
         data_loaded.extend([{**record, 'Timestamp': timestamp} for record in data_transformed['no_update']])

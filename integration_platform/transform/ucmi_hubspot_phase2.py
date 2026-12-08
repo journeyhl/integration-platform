@@ -69,6 +69,11 @@ class TransformPhase2:
 
 
     def _format_row_(self, row: dict):
+        phone_option = row.get('text') or row.get('phone_option')
+        if phone_option:
+            if row.get('text') == 'Opt-In' and row.get('phone_option') == 'Opt-Out':
+                bp = 'here'
+            bp = 'here'
         row_fmt = {
             'RecordID':                                     row.get('id'),
             'FirstName':                                    self.pipeline.default_transformer.string_case_pascal(row.get('firstname')),
@@ -86,9 +91,15 @@ class TransformPhase2:
             'EmailOption':                                  row.get('email_option'),
             'EmailLastUpdatedBy':                           row.get('email_last_updated_by'),
             'EmailLastUpdatedDatetime':                     self.pipeline.default_transformer.parse_date_str(date_str=row.get('email_last_updated_on_date'), tries=0),
-            'PhoneOption':                                  row.get('phone_option'),
+            'PhoneOption':                                  phone_option,
+            'TextOptedInBy':                                row.get('text_optedin_by'),
+            'TextOptInDatetime':                            row.get('text_optin_datetime'),
+            'TextOptOutDatetime':                           row.get('text_optout_datetime'),
+            'TextOptedOutBy':                               row.get('text_outedout_by'),
             'Product':                                      row.get('product'),
             'DFSLead':                                      True if row.get('dfs_lead') == 'true' else False,
+            'DFSLink':                                      row.get('dfs_link'),
+            'DFSAgent':                                     row.get('dfs_agent'),
             'AcumaticaOrderNumbers':                        row.get('acumatica_order_number_s_'),
             'BillingAddress':                               row.get('billing_address'),
             'BillingCity':                                  row.get('billing_city'),
@@ -175,6 +186,7 @@ class TransformPhase2:
             'AIAgent':                                      row.get('ai_agent'),
             'CustomerServiceCall':                          row.get('customer_service_call'),
             'MergedContactIDs':                             row.get('hs_merged_object_ids'),
+
             'LastChecked':                                  row['LastChecked'],
             'InsertedDT':                                   datetime.now(ZoneInfo('America/New_York')),
         }

@@ -61,7 +61,8 @@ elif db_input.lower() == acudb[0:input_len].lower():
 
 db = SQLConnector('config-generator', db)
 tables = [
-    'hs.PropertyOptions'
+    'ucmiraw.HubspotCustomers'
+    # 'hs.PropertyOptions'
     # 'dbo.Five9CallLog'
 # 'analytics.raw_B2BSalesSummary',
 # 'analytics.int_B2BSalesSummary',

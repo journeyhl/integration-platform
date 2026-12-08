@@ -32,6 +32,7 @@ class Queries:
 #region CentralStoreQueries
 class CentralStoreQueries(Queries):
     '''Queries to be executed within db_CentralStore'''
+    Klaviyo_GroHaus_DataPush_Troubleshooting: Query
     Hubspot_MergedContacts: Query
     AdPortalAdVersions: Query
     AdPortal_AdCategories: Query

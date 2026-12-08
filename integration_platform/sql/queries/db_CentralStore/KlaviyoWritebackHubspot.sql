@@ -3,7 +3,7 @@ select RecordID, max(Timestamp) Timestamp
 from hs.KlaviyoHubspotWritebackLog
 group by RecordID
 )
-select top 200 h.ID
+select top 20 h.ID
       ,h.PhoneNumber
       ,h.Email
       ,h.FirstName

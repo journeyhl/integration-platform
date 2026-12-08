@@ -402,6 +402,8 @@ class Transform:
         for i, (key, value) in enumerate(klaviyo_values.items()):
             dict_key = f'{attr_or_prop}.{key}'
             was_list = False
+            if key == 'email':
+                continue
             if isinstance(value, list):
                 if len(value) > 0 and isinstance(value[0], dict): continue
                 value = ','.join(value)
