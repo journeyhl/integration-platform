@@ -58,8 +58,6 @@ class Transform:
             for i in range(0, len(emails), 100)
         ]
         extract_w_klaviyo = self._get_klaviyo_profiles_(data_extract=data_extract.to_dicts(), filter_chunks=filter_chunks)
-        # extract_w_klaviyo_hubspot = self._get_hubspot_profiles_(extract_w_profiles=data_extract_dicts)
-        # customer_records = self._format_payloads_(extract_w_profiles=extract_w_klaviyo_hubspot)
         customer_records = self._format_payloads_(extract_w_profiles=extract_w_klaviyo)
         customer_records = self._consolidate_duplicates_(customer_records=customer_records)
         consent = self._check_consent_(customer_records=customer_records)
@@ -787,6 +785,8 @@ class Transform:
             'EmailLastUpdatedBy': None,
             'EmailCollection': None,
             'PhoneOption': None,
+            'TextOptInDatetime': None,
+            'EmailLastUpdatedDatetime': None,
             'Mkt_Email_ConsentTimestamp_phone': None,
             'Mkt_Email_ConsentTimestamp_email': None,
             'Mkt_SMS_ConsentTimestamp_phone': None,
@@ -845,6 +845,8 @@ class Transform:
                 (db['Mkt_SMS_CanReceiveSMS_phone'] == True and db['Mkt_SMS_Consent_phone'] == 'SUBSCRIBED')
                 or
                 (db['Mkt_SMS_CanReceiveSMS_email'] == True and db['Mkt_SMS_Consent_email'] == 'SUBSCRIBED')
+                or
+                (db['PhoneOption'] == 'Opt-In')
             )
 
 
@@ -852,6 +854,7 @@ class Transform:
                 (db['AcceptsMarketing'] == 'true' or db['EmailOption'] == 'Opt-In' or db['EmailLastUpdatedDatetime'] != None)
                 and not db['SuppressionReason_email'] and not db['SuppressionReason_phone'] 
             )
+
 
             consent_header = self._format_consent_header_(customer=customer)
             
