@@ -33,5 +33,6 @@ JoinedGroupAt datetime,
 LastEventDate datetime,
 InsertedDT datetime,
 LastChecked datetime,
+IsDeleted bit
 )
 end

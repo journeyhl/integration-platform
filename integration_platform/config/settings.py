@@ -3238,6 +3238,7 @@ TABLES = {
             'LastEventDate',
             'InsertedDT',
             'LastChecked',
+            'IsDeleted',
         ],
         'update_columns': [
             'PhoneNumber',
@@ -3256,6 +3257,7 @@ TABLES = {
             'JoinedGroupAt',
             'LastEventDate',
             'LastChecked',
+            'IsDeleted'
         ],
     },
     #MARK: klaviyo.ProfileProperties

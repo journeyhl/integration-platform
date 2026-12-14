@@ -130,6 +130,7 @@ class Transform:
             'Updated': self.default_transformer.parse_date_str(date_str=p['updated'], tries=0, format='%Y-%m-%dT%H:%M:%S', offset=True),
             'JoinedGroupAt': self.default_transformer.parse_date_str(date_str=p.get('joined_group_at'), tries=0, format='%Y-%m-%dT%H:%M:%S', offset=True),
             'LastEventDate': self.default_transformer.parse_date_str(date_str=p['last_event_date'], tries=0, format='%Y-%m-%dT%H:%M:%S', offset=True),
+            'IsDeleted': False,
         }
         return header
 
