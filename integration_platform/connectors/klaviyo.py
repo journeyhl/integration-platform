@@ -5,6 +5,7 @@ if TYPE_CHECKING:
     from integration_platform.pipelines.klaviyo_data_push import KlaviyoDataPush
     from integration_platform.pipelines.klaviyo_data_push_fix import KlaviyoDataPushFix
     from integration_platform.pipelines.klaviyo_writeback_hubspot import KlaviyoWritebackHubspot
+    from integration_platform.pipelines.klaviyo_call_log import KlaviyoCallLog
 import logging
 from integration_platform.config.settings import KLAYVIO
 from integration_platform.helpers.klaviyo_api_helper import KlaviyoAPIHelper
@@ -30,7 +31,7 @@ class KlaviyoAPI:
     - ## :meth:`~integration_platform.connectors.klaviyo.KlaviyoAPI.__page__`
     - ## :meth:`~integration_platform.connectors.klaviyo.KlaviyoAPI._set_fields_`
     '''
-    def __init__(self, pipeline: KlaviyoNewsletter | KlaviyoDataPush | KlaviyoWritebackHubspot | KlaviyoDataPushFix) -> None:
+    def __init__(self, pipeline: KlaviyoNewsletter | KlaviyoDataPush | KlaviyoWritebackHubspot | KlaviyoCallLog | KlaviyoDataPushFix) -> None:
         self.pipeline = pipeline
         if type(pipeline) == str:
             self.logger = logging.getLogger(f'{pipeline}.KlaviyoAPI')
@@ -93,6 +94,63 @@ class KlaviyoAPI:
             paged = True
         return profiles
 
+
+    #MARK: _get_klaviyo_profiles_
+    def get_klaviyo_profiles_in_chunks(self, data_extract: list[dict], filter_chunks: list):
+        '''_replace_me_with_full_sphinx_docstring_pls_
+        ---
+        
+        put_summary_here
+        
+        Parameters
+        ---
+        :param (*list[dict]*) `data_extract`: _description_
+        :param (*list*) `filter_chunks`: _description_
+        
+                
+           ### ***Optional***
+        :param (*str = ''*) `log_prefix`: String to prepend to any logger outputs. Usually used when iterating, like `'keyvalue1, 1/150: '`, `'keyvalue2, 2/150: '` and so on 
+        
+        Returns
+        ---
+        :return `variablename` (_type_): _description_
+        
+        <hr>
+        
+        Sets
+        ---
+        - #### ____replace_with_class_level_variable_pls____
+        
+        <hr>
+        
+        ## Upstream Calls (Methods/Functions Called by)
+        
+         ### _______replace_me_______
+        
+          - Description
+        
+         ### _______replace_me_______
+           
+          - Description
+        
+        ## Downstream Calls (Methods/Functions called)
+        
+         ### _______replace_me_______
+        
+          - Description
+        
+         ### _______replace_me_______
+           
+          - Description
+        '''        
+        total = len(data_extract)
+        profile_extract = []
+        self.logger.info('Beginning profile extraction')
+        not_found = 0
+        for n, chunk in enumerate(filter_chunks):
+            profiles = self.pipeline.klaviyo.get_profiles(filter=chunk, log_prefix=f'chunk {n+1}/{len(filter_chunks)}: ')
+            profile_extract.extend(profiles)
+        return profile_extract
 
     #MARK: get_list
     def get_list(self, list_id: str, profile_filter: str = ''):
@@ -591,10 +649,25 @@ class KlaviyoAPI:
             'utm_term': 'UTMTerm',          'UTM Term': 'UTMTerm',
             'EcommerceContact': 'EcommerceContact',
             'SourceStore': 'SourceStore',
+            'TextOptedInBy': 'TextOptedInBy',
+            'CallTimestamp': 'CallTimestamp',
+            'Call_Test_Group': 'Call_Test_Group',
+            'Call Disposition': 'Disposition',
+            'Call_Product_Interest': 'Call_Product_Interest',
+            'Call_Agent': 'Call_Agent',
+            'Call_Duration': 'Call_Duration',
             # set in __do_utms__, each merges two source keys
         }
         #MARK: map_properties_create
         self.map_properties_create = {
+            'Call_Test_Group': 'Call_Test_Group',
+            'CallTimestamp': 'CallTimestamp',
+            'Disposition': 'Call Disposition',
+            'Call_Product_Interest': 'Call_Product_Interest',
+            'Call_Agent': 'Call_Agent',
+            'Call_Duration': 'Call_Duration',
+
+
             'FirstPurchaseDate': 'FirstPurchaseDate',
             'FirstPurchaseItem': 'FirstPurchaseItem',
             'LastPurchaseDate': 'LastPurchaseDate',
