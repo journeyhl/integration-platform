@@ -1245,9 +1245,9 @@ def five9_call_log(timer: af.TimerRequest):
     five9.run()
 #endregion
 
-#region                                                        five9_call_log
-#                   Loads past 7 days of Five9 Call Log data to dbc
-#                       Hourly during business hours, every few hours outside
+#region                                                     five9_call_log_7d
+#                             Loads past 7 days of Five9 Call Log data to dbc
+#                                                   Runs once at 1:55am daily
 @app.timer_trigger(
     schedule = '55 1 * * *',
     arg_name='timer',
@@ -1255,7 +1255,7 @@ def five9_call_log(timer: af.TimerRequest):
 )
 def five9_call_log_7d(timer: af.TimerRequest):
     from integration_platform.pipelines.five9_call_log import Five9CallLog
-    five9 = Five9CallLog(function='five9_call_log_7d', load_window='7d') #Five9CallLog7Day
+    five9 = Five9CallLog(function='five9_call_log_7d', load_window='7d') #Five9CallLog
     five9.run()
 #endregion
 
