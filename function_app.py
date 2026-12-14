@@ -1235,13 +1235,27 @@ def ucmi_acumatica_customers(timer: af.TimerRequest):
 #                   Loads Five9 Call Log data to dbc as is scheduled in five9
 #                       Hourly during business hours, every few hours outside
 @app.timer_trigger(
-    schedule = '5 3,5,7-11,13-19,21,23 * * *',
+    schedule = '59 3,5,7-11,13-19,21,23 * * *',
     arg_name='timer',
     run_on_startup = False
 )
 def five9_call_log(timer: af.TimerRequest):
     from integration_platform.pipelines.five9_call_log import Five9CallLog
     five9 = Five9CallLog(function='five9_call_log') #Five9CallLog
+    five9.run()
+#endregion
+
+#region                                                        five9_call_log
+#                   Loads past 7 days of Five9 Call Log data to dbc
+#                       Hourly during business hours, every few hours outside
+@app.timer_trigger(
+    schedule = '55 1 * * *',
+    arg_name='timer',
+    run_on_startup = False
+)
+def five9_call_log_7d(timer: af.TimerRequest):
+    from integration_platform.pipelines.five9_call_log import Five9CallLog
+    five9 = Five9CallLog(function='five9_call_log_7d', load_window='7d') #Five9CallLog7Day
     five9.run()
 #endregion
 
