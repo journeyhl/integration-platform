@@ -2,8 +2,13 @@ with Logs as(
 select RecordID, max(Timestamp) Timestamp
 from hs.KlaviyoHubspotWritebackLog
 group by RecordID
+),
+KlaviyoDataPushLogs  as(
+select Email, max(LastChecked) Timestamp
+from klaviyo.DataPushLog
+group by Email
 )
-select top 20 h.ID
+select top 250 h.ID
       ,h.PhoneNumber
       ,h.Email
       ,h.FirstName
@@ -155,6 +160,7 @@ select top 20 h.ID
 	 , d2c_first.ItemClassDesc FirstPurchaseItem
 	 , case when d2c_last.PartProdAccFee != 'No Orders' then d2c_last.OrdersAsc else 0 end NumberOfOrders
    , l.Timestamp LogTimestamp
+   , k.Timestamp KlaviyoPushTimestamp 
 from klaviyo.ProfileHeader h
 inner join klaviyo.ProfileProperties p on h.ID = p.ID
 inner join klaviyo.ProfileSubscriptions s on h.ID = s.ID
@@ -162,7 +168,9 @@ left join klaviyo.EmailSuppressions es on h.ID = es.ID
 left join analytics.JHL_D2CCustomerOrderHistory d2c_last on h.PhoneNumber = d2c_last.Phone and d2c_last.OrdersDesc_Phone = 1 and d2c_last.PartProdAccFee != 'No Orders'
 left join analytics.JHL_D2CCustomerOrderHistory d2c_first on h.PhoneNumber = d2c_first.Phone and d2c_first.OrdersAsc_Phone = 1 and d2c_first.PartProdAccFee != 'No Orders'
 left join Logs l on p.HubspotRecordID = l.RecordID
+left join KlaviyoDataPushLogs k on h.Email = k.Email
 where HubspotRecordID is not null
 -- and (l.RecordID is null or l.Timestamp <= dateadd(hour, -7, getdate()))
 and l.RecordID is null
-order by l.Timestamp desc
+order by l.Timestamp desc, k.Timestamp desc
+-- order by k.[Timestamp] desc

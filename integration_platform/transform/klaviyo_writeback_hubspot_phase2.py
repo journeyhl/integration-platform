@@ -265,7 +265,7 @@ class TransformPhase2:
             elif value['hubspot_key'] in ['phone_option', 'email_option']:
                 if value['klaviyo'] == 'Opt-In':
                     value['klaviyo'] = True
-                elif value['Klaviyo'] == 'Opt-Out':
+                elif value['klaviyo'] == 'Opt-Out':
                     value['klaviyo'] = False
                 else:
                     continue

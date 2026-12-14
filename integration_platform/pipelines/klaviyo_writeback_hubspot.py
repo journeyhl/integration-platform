@@ -53,9 +53,11 @@ class KlaviyoWritebackHubspot(Pipeline):
             if contact['payload'] == {'properties': {}}:
                 self.logger.info(f'{prefix}No update needed')
                 continue
+            self.logger.info(f'{prefix}Updating https://app.hubspot.com/contacts/5053729/record/0-1/{contact.get('object_id')}')
             self.hubspot.update_object_by_id(object_type='contacts', object_id=contact['object_id'], property_payload=contact['payload'], log_prefix=prefix)
             data_loaded.append({'RecordID': contact['object_id'], 'Payload': json.dumps(contact['payload']), 'Timestamp': timestamp})
         data_loaded.extend([{**record, 'Timestamp': timestamp} for record in data_transformed['no_update']])
+        self.centralstore.reconnect()
         self.centralstore.merge_table_paginated(table_name='hs.KlaviyoHubspotWritebackLog', data=data_loaded)
         return data_loaded
     
