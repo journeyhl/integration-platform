@@ -34,8 +34,8 @@ class SharepointDmTracker(Pipeline):
         self.logger.info('Fetching Ad Plan 2026.xlsx from SharePoint')
         return self.sharepoint.get_file('Shared Documents/Ad PLanning/Ad Plan 2026.xlsx')
 
-    def transform(self, file_bytes: bytes) -> list[dict]:
-        df = pd.read_excel(BytesIO(file_bytes), sheet_name='DMTracker ', header=1)
+    def transform(self, data_extract: bytes) -> list[dict]:
+        df = pd.read_excel(BytesIO(data_extract), sheet_name='DMTracker ', header=1)
         df = df.iloc[44:].reset_index(drop=True)
         df = df[
             df['Mail Name'].notna() &
@@ -68,10 +68,12 @@ class SharepointDmTracker(Pipeline):
         for row in records:
             if pd.isnull(row['InHomeStartDate']):
                 row['InHomeStartDate'] = None
+            if not isinstance(row['TFN'], str):
+                row['TFN'] = str(row['TFN'])
         return records
 
     def load(self, data_transformed: list[dict]) -> int:
-        self.centralstore.checked_upsert(table_name='src_dm_tracker', data=data_transformed)
+        self.centralstore.merge_table_paginated(table_name='src_dm_tracker', data=data_transformed, page_size=5)
         return len(data_transformed)
 
     def log_results(self, data_loaded: int) -> None:
