@@ -2,7 +2,7 @@ colorlog>=6.10.1
 pandas>=3.0.1
 polars>=1.37.1
 pyarrow>=23.0.0
-pymssql>=2.3.13
+pymssql==2.4.7
 python-dotenv>=1.2.2
 Requests>=2.33.1
 SQLAlchemy>=2.0.49

@@ -179,7 +179,10 @@ class Pipeline(ABC):
             self.centralstore.insert_df(df_data_loaded=pl.DataFrame(self.logs), table_name='_util.Logs')
         except Exception as e:
             self.logger.warning(f"{e}: Couldn't insert logs to SQL but pipeline execution was successful")
-        
+            # Surface the real underlying error (the commit error masks it) in the Azure/console log
+            import traceback
+            print(f"Log insert failed: orig={getattr(e, 'orig', None)!r} cause={e.__cause__!r}\n{traceback.format_exc()}")
+
         pipe_complete = datetime.now(ZoneInfo('America/New_York'))
         self.pipe_dur = self._time_differential_(start=self.ts_pipeline_start, end=pipe_complete)
         self.logger.info(f'Pipeline complete in {self.pipe_dur['dur_string']}!')
